@@ -419,6 +419,7 @@ html,body,button,input,select,textarea,label,.chip{touch-action:manipulation}
         <label class="f">Si<input class="pad" data-k="si" data-pad="1" readonly inputmode="none" placeholder="タップで入力"><span class="hint" data-h="si"></span></label>
         <label class="f">引張強度 <span class="id">Kekuatan tarik</span><input class="pad" data-k="ten" data-pad="1" readonly inputmode="none" placeholder="タップで入力"></label>
         <label class="f">出湯温度 (℃) <span class="id">Suhu air panas</span><input class="pad" data-k="temp" data-pad="1" readonly inputmode="none" placeholder="タップで入力"><span class="hint" data-h="temp"></span></label>
+        <label class="f">出湯重量 (kg) <span class="id">Berat tuang</span><input class="pad" data-k="tw" data-pad="1" readonly inputmode="none" placeholder="タップで入力"><span class="hint" data-h="tw"></span></label>
         <label class="f">出湯時刻 <span class="id">Waktunya air panas</span><span class="tcell"><input type="time" data-k="tap"><button data-now="tap">今</button></span></label>
         <label class="f">デマンド回数 <span class="id">Jumlah demand</span><input class="pad" data-k="dem" data-pad="1" readonly inputmode="none" placeholder="タップで入力"></label>
         <label class="f">電力量 kWh（盤の只今の値） <span class="id">Energi listrik (kWh)</span><input class="pad" data-k="kwh" data-pad="1" readonly inputmode="none" placeholder="出湯のときに入力"><span class="hint" data-h="kwh"></span></label>
@@ -458,7 +459,7 @@ html,body,button,input,select,textarea,label,.chip{touch-action:manipulation}
       <table style="min-width:1300px">
         <thead>
           <tr><th rowspan="2">溶炉</th><th rowspan="2">開始<br>時刻</th><th rowspan="2">材質</th><th colspan="9">配合履歴 (kg)</th><th colspan="7">製造条件</th><th rowspan="2">所要<br>(分)</th><th rowspan="2">判定</th><th rowspan="2">作業者</th></tr>
-          <tr><th>銑鉄</th><th>鋼鉄</th><th>ダライ粉<br><span class="id">岡本 / 2種類目</span></th><th>戻り材</th><th>加炭材</th><th>シリコン</th><th>C追加</th><th>Si追加</th><th>スクラップ<br>追加</th><th>CE</th><th>C</th><th>Si</th><th>引張強度</th><th>出湯温度</th><th>出湯時刻</th><th>デマンド</th></tr>
+          <tr><th>銑鉄</th><th>鋼鉄</th><th>ダライ粉<br><span class="id">岡本 / 2種類目</span></th><th>戻り材</th><th>加炭材</th><th>シリコン</th><th>C追加</th><th>Si追加</th><th>スクラップ<br>追加</th><th>CE</th><th>C</th><th>Si</th><th>引張強度</th><th>出湯温度</th><th>出湯重量</th><th>出湯時刻</th><th>デマンド</th></tr>
         </thead>
         <tbody id="tbody"></tbody>
       </table>
@@ -582,6 +583,14 @@ html,body,button,input,select,textarea,label,.chip{touch-action:manipulation}
   <div class="small" style="margin-top:6px">「異常/変化点」の欄に自動で記録されます。あとで直すこともできます。</div>
   <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button id="mwLater">あとで入れる</button><button class="pri" id="mwOk">保存</button></div>
 </div></dialog>
+<dialog id="dlgTw" style="border:4px solid #c62828;max-width:600px"><div class="dlg">
+  <h3 style="color:#c62828;margin:0 0 8px;font-size:22px">⚠ 出湯重量が 1700 kg より少ないです</h3>
+  <p id="twMsg" style="font-size:17px;margin:0 0 10px"></p>
+  <div style="background:#ffebee;border-radius:10px;padding:10px 12px;font-size:19px;font-weight:bold;line-height:1.6;color:#b71c1c">
+    ① 次回は 1700kg 以上で出湯してください！<br><span class="id" style="font-weight:normal">Lain kali tuang 1700 kg atau lebih!</span><br>
+    ② トリベにノロの付着が多くないか確認してください！<br><span class="id" style="font-weight:normal">Periksa apakah banyak slag (noro) menempel di ladle!</span></div>
+  <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="pri" id="twOk" style="min-width:160px">わかりました / OK</button></div>
+</div></dialog>
 <dialog id="dlgConfirm"><div class="dlg">
   <p id="cfMsg" style="font-size:17px;margin:4px 0 18px;white-space:pre-line"></p>
   <div style="display:flex;justify-content:flex-end;gap:8px"><button id="cfNo">キャンセル</button><button class="pri" id="cfYes">OK</button></div>
@@ -642,7 +651,7 @@ let state, sel=0;
 function todayStr(){ const d=new Date(); if(d.getHours()<8) d.setDate(d.getDate()-1); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
 function nowSlot(){ const d=new Date(); let m=d.getHours()*60+d.getMinutes()-8*60; if(m<0) m+=1440; return Math.min(N-1,Math.floor(m/45)); }
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
-function blankRow(){ return {st:"",mat:"",sen:"",kou:"",dar:"",mod:"",kat:"",sil:"",add:"",addC:"",addSi:"",addSc:"",drM:"",drType:"",drKg:"",calc:{},ce:"",c:"",si:"",ten:"",temp:"",tap:"",dem:"",judge:"",jm:false,worker:"",delay:"",u:0}; }
+function blankRow(){ return {st:"",mat:"",sen:"",kou:"",dar:"",mod:"",kat:"",sil:"",add:"",addC:"",addSi:"",addSc:"",drM:"",drType:"",drKg:"",calc:{},ce:"",c:"",si:"",ten:"",temp:"",tw:"",tap:"",dem:"",judge:"",jm:false,worker:"",delay:"",u:0}; }
 function blankState(date){ return {date,equip:EQUIP,confirmBy:"",hu:0,stops:[],rows:Array.from({length:N},blankRow),events:[]}; }
 function key(){ return APP+":day:"+state.date; }
 function save(){ state.updated=new Date().toISOString(); LS.set(key(),state); }
@@ -660,7 +669,7 @@ function specOf(r,k){ const m=k==="temp"?{temp:SPEC.temp}:matSpec(r.mat); if(!m)
 function cls(r,k){ const n=num(r[k]), s=specOf(r,k); if(n==null||!s) return ""; return (n<s.min||n>s.max)?"ng":"ok"; }
 function autoJ(r){ let any=false, ng=false; CHK.forEach(k=>{ const c=cls(r,k); if(c) any=true; if(c==="ng") ng=true; }); return ng?"NG":(any?"OK":""); }
 function judgeOf(r){ return r.jm? r.judge : autoJ(r); }
-function rowHas(r){ if(r.st!==""&&r.stAuto&&rowHas(Object.assign({},r,{st:"",stAuto:false}))===false) return false; return ["st","mat","sen","kou","dar","drM","drType","drKg","mod","kat","sil","add","addC","addSi","addSc","ce","c","si","ten","temp","tap","dem","kwh","worker","delay"].some(k=>(r[k]||"")!=="") || r.jm; }
+function rowHas(r){ if(r.st!==""&&r.stAuto&&rowHas(Object.assign({},r,{st:"",stAuto:false}))===false) return false; return ["st","mat","sen","kou","dar","drM","drType","drKg","mod","kat","sil","add","addC","addSi","addSc","ce","c","si","ten","temp","tw","tap","dem","kwh","worker","delay"].some(k=>(r[k]||"")!=="") || r.jm; }
 function tmin(t){ if(!t) return null; const m=/^(\d{1,2}):(\d{2})/.exec(t); return m? (+m[1])*60+(+m[2]) : null; }
 function elapsed(r){ const a=tmin(r.st), b=tmin(r.tap); if(a==null||b==null) return null; let d=b-a; if(d<0) d+=1440; return d; }
 function fmtNum(n){ return Math.round(n*1000)/1000+""; }
@@ -721,6 +730,8 @@ function updateMarks(){
   const r=state.rows[sel];
   { const h=document.querySelector('[data-h="kwh"]'); if(h){ const u=kwhUse(sel), pt=kwhPerT(sel); h.className="hint"+(pt!=null&&(pt<KWH_T[0]||pt>KWH_T[1])?" ng":"");
       h.textContent=u==null?"朝一にリセット。出湯ごとに今の値を入れる":`このチャージ ${fmtNum(u)} kWh`+(pt!=null?`（${pt} kWh/t）`:""); } }
+  { const h=document.querySelector('[data-h="tw"]'), inp=document.querySelector('#entryCard input[data-k="tw"]'), w=num(r.tw), low=w!=null&&w<TW_MIN; if(h){ h.className="hint"+(low?" ng":"");
+      h.innerHTML=low?`⚠ ${TW_MIN}kg未満！<br>次回は${TW_MIN}kg以上・トリベのノロ確認`:(w!=null?"OK":`基準 ${TW_MIN} kg 以上`); } if(inp) inp.className="pad"+(low?" ng":(w!=null?" ok":"")); }
   CHK.forEach(k=>{ const inp=document.querySelector(`#entryCard input[data-k="${k}"]`); const c=cls(r,k); inp.className=c+(inp.dataset.pad?" pad":""); const s=specOf(r,k); const h=document.querySelector(`[data-h="${k}"]`);
     h.className="hint "+(c==="ng"?"ng":""); h.textContent=c==="ng"?`規格外 (${s.min}〜${s.max})`:(c==="ok"?"OK":(s?`規格 ${s.min}〜${s.max}`:"")); });
   const tot=MIX.reduce((a,k)=>a+(num(r[k])||0),0); $("mixTotal").textContent= tot? `このチャージの配合合計 Total: ${fmtNum(tot)} kg` : "";
@@ -739,10 +750,10 @@ function renderTable(){
     const j=judgeOf(r), e=elapsed(r), c=k=>`<td class="${cls(r,k)}">${esc(r[k])}</td>`;
     const mat=matL(r.mat);
     return `<tr data-i="${i}" class="${i===sel?"sel":""}"><td class="no ${r.delay||""} ${TP.has(i+1)?"tpc":""}"><b>${i+1}</b>${r.sinter?'<span class="sint">焼結</span>':""}</td><td>${esc(r.st)}</td><td>${esc(mat)}</td>`+
-      MIX.map(k=>k==="dar"?`<td style="white-space:nowrap;font-size:12px">${esc(drText(r))}</td>`:`<td>${esc(r[k])}</td>`).join("")+`<td>${esc(r.addC||r.add)}</td><td>${esc(r.addSi)}</td><td>${esc(r.addSc)}</td>${c("ce")}${c("c")}${c("si")}<td>${esc(r.ten)}</td>${c("temp")}<td>${esc(r.tap)}</td><td>${esc(r.dem)}</td>`+
+      MIX.map(k=>k==="dar"?`<td style="white-space:nowrap;font-size:12px">${esc(drText(r))}</td>`:`<td>${esc(r[k])}</td>`).join("")+`<td>${esc(r.addC||r.add)}</td><td>${esc(r.addSi)}</td><td>${esc(r.addSc)}</td>${c("ce")}${c("c")}${c("si")}<td>${esc(r.ten)}</td>${c("temp")}<td class="${num(r.tw)!=null&&num(r.tw)<TW_MIN?"ng":""}">${esc(r.tw||"")}</td><td>${esc(r.tap)}</td><td>${esc(r.dem)}</td>`+
       `<td class="${e!=null&&e>TARGET_MIN?"warn":""}">${e==null?"":e}</td><td class="${j==="NG"?"jNG":""}">${j}</td><td>${esc(r.worker)}</td></tr>`; }).join("");
   const ds=drSummary(), tsc=state.rows.reduce((a,r)=>a+(num(r.addSc)||0),0);
-  $("tbody").innerHTML=rows+`<tr class="sum"><td colspan="3">累計 (kg)<br><span class="id">Total</span></td>`+MIX.map(k=>`<td>${tot[k]?fmtNum(tot[k]):""}</td>`).join("")+`<td></td><td></td><td>${tsc?fmtNum(tsc):""}</td><td colspan="10"></td></tr>`+
+  $("tbody").innerHTML=rows+`<tr class="sum"><td colspan="3">累計 (kg)<br><span class="id">Total</span></td>`+MIX.map(k=>`<td>${tot[k]?fmtNum(tot[k]):""}</td>`).join("")+`<td></td><td></td><td>${tsc?fmtNum(tsc):""}</td><td colspan="11"></td></tr>`+
     (ds.length?`<tr class="sum"><td colspan="3">ダライ粉内訳<br><span class="id">Rincian DARAIKO</span></td><td colspan="20" style="text-align:left">${ds.map(x=>`<b>${esc(x.name)}</b> ${fmtNum(x.kg)} kg`+(x.cnt?` (${x.cnt}回)`:"")).join("　／　")}</td></tr>`:"");
 }
 function drSummary(){ const d=DR(), m={}; const add=(n,kg,c)=>{ m[n]=m[n]||{name:n,kg:0,cnt:0}; m[n].kg+=kg; m[n].cnt+=c; };
@@ -1039,8 +1050,12 @@ document.querySelector("#dlgCalc .keys").addEventListener("click",async e=>{ con
     else { const dn=darNote(r,calc.k,tot); if(dn) toast("⚠ "+dn.replace(/※.*$/,"")+"　あとで確認してください"); }
     $("dlgCalc").close(); touchRow(sel); renderEntry(); refreshLight(); calc.ack=""; { const kk=calc.k, i=sel; setTimeout(()=>mixCheck(i,kk,true),80); } return; }
   renderCalc(); });
+// ---- v36：出湯重量が基準より少ないときの警告 ----
+$("twOk").onclick=()=>$("dlgTw").close();
+function twWarn(no,w){ $("twMsg").innerHTML=`No.${no}　出湯重量 <b>${esc(w)} kg</b>（基準 ${TW_MIN} kg）<br><span class="id">Berat tuang kurang dari ${TW_MIN} kg</span>`; $("dlgTw").showModal(); }
 // ---- 数字キー (製造条件) ----
-const PADL={kwh:"電力量 只今の値 (kWh)",ce:"CE",c:"C",si:"Si",ten:"引張強度 Kekuatan tarik",temp:"出湯温度 (℃) Suhu",dem:"デマンド回数 Jumlah demand"};
+const TW_MIN=1700;   // v36：出湯重量の基準（kg）。これより少ないときは警告
+const PADL={tw:"出湯重量 (kg) Berat tuang",kwh:"電力量 只今の値 (kWh)",ce:"CE",c:"C",si:"Si",ten:"引張強度 Kekuatan tarik",temp:"出湯温度 (℃) Suhu",dem:"デマンド回数 Jumlah demand"};
 let pad={k:null,cur:""};
 function renderPad(){ $("padDisp").textContent=pad.cur||"0"; }
 // ---- v23：電力量。朝一に盤の電力量をリセットし、出湯のたびに「只今の電力量」（積算）を入れる → 前のチャージとの差がこのチャージの電力量 ----
@@ -1053,7 +1068,7 @@ function kwhPerT(i){ const u=kwhUse(i), kg=chargeKg(state.rows[i]); return (u!=n
 function kwhDay(){ let u=0,kg=0,n=0; state.rows.forEach((r,i)=>{ const x=kwhUse(i); if(x==null) return; u+=x; n++; const w=chargeKg(r); if(w>0) kg+=w; }); return {u:Math.round(u*10)/10,kg,n,pt:kg>0?Math.round(u/(kg/1000)):null}; }
 function openPad(k){ if(VIEW) return; const r=state.rows[sel]; pad.k=k; pad.cur=r[k]||"";
   $("padTitle").textContent=`No.${sel+1}　${PADL[k]||k}`; const s=specOf(r,k);
-  $("padSpec").textContent= s?`規格 ${s.min}〜${s.max}`:"";
+  $("padSpec").textContent= s?`規格 ${s.min}〜${s.max}`:(k==="tw"?`基準 ${TW_MIN} kg 以上`:"");
   if(k==="kwh"){ const p=kwhPrev(sel); $("padSpec").textContent=p?`前のチャージ No.${p.no}：${fmtNum(p.v)} kWh（この値より大きくなります）`:"この日の最初のチャージ：朝一に盤の電力量をリセットしたあとの値"; } $("padDot").disabled=(k==="dem"); renderPad(); $("dlgPad").showModal(); }
 document.querySelectorAll("input[data-pad]").forEach(inp=>inp.addEventListener("click",()=>openPad(inp.dataset.k)));
 $("dlgPad").addEventListener("cancel",e=>{ e.preventDefault(); $("dlgPad").close(); });
@@ -1065,6 +1080,7 @@ document.querySelector("#dlgPad .keys").addEventListener("click",e=>{ const b=e.
   else if(k==="cancel"){ $("dlgPad").close(); return; }
   else if(k==="ok"){ const r=state.rows[sel]; let v=pad.cur.replace(/\.$/,""); r[pad.k]=v;
     if(pad.k==="temp"&&v&&!r.tap) r.tap=nowHM();
+    if(pad.k==="tw"&&v&&num(v)<TW_MIN){ const no=sel+1, w=v; setTimeout(()=>twWarn(no,w),80); }
     if(pad.k==="kwh"&&v){ const p=kwhPrev(sel), n=num(v);
       if(p&&n<p.v) setTimeout(()=>toast(`⚠ 前のチャージ（No.${p.no}：${fmtNum(p.v)} kWh）より小さい値です。途中でリセットしたときだけこのままにしてください`),50);
       else { const pt=kwhPerT(sel); if(pt!=null&&(pt<KWH_T[0]||pt>KWH_T[1])) setTimeout(()=>toast(`⚠ このチャージは ${pt} kWh/t です。値・朝のリセットを確認してください`),50); } }
@@ -1266,25 +1282,25 @@ function workbook(sheets){
 XS.fills.melt=XS.fillXml.length; XS.fillXml.push('<fill><patternFill patternType="solid"><fgColor rgb="FFFFCC80"/></patternFill></fill>');
 XS.fills.pour=XS.fillXml.length; XS.fillXml.push('<fill><patternFill patternType="solid"><fgColor rgb="FFB39DDB"/></patternFill></fill>');
 const DELAYL={"":"",melt:"溶解工程",pour:"注湯工程"};
-const DATA_HEAD=["生産日","溶炉No","開始時刻","材質","銑鉄(kg)","鋼鉄(kg)","ダライ粉合計(kg)","岡本(kg)","岡本 投入回数","ダライ粉2種類目","2種類目(kg)","2種類目 投入回数","戻り材(kg)","加炭材(kg)","シリコン(kg)","C追加","Si追加","スクラップ追加(kg)","CE","C","Si","引張強度","出湯温度(℃)","出湯時刻","デマンド回数","判定","作業者","遅れ原因","開始→出湯(分)","成分TP採取","規格外項目","記録確認(監督者)","電力量 只今の値(kWh)","電力量 このチャージ(kWh)","電力量(kWh/t)","ノロ取り(分)","ノロ取り 回数","焼結"];
+const DATA_HEAD=["生産日","溶炉No","開始時刻","材質","銑鉄(kg)","鋼鉄(kg)","ダライ粉合計(kg)","岡本(kg)","岡本 投入回数","ダライ粉2種類目","2種類目(kg)","2種類目 投入回数","戻り材(kg)","加炭材(kg)","シリコン(kg)","C追加","Si追加","スクラップ追加(kg)","CE","C","Si","引張強度","出湯温度(℃)","出湯時刻","デマンド回数","判定","作業者","遅れ原因","開始→出湯(分)","成分TP採取","規格外項目","記録確認(監督者)","電力量 只今の値(kWh)","電力量 このチャージ(kWh)","電力量(kWh/t)","ノロ取り(分)","ノロ取り 回数","焼結","出湯重量(kg)"];
 function dataRows(){
   const out=[DATA_HEAD];
   state.rows.forEach((r,i)=>{ if(!rowHas(r)) return; const e=elapsed(r); const m=drMainKg(r), o=drOtherKg(r);
-    out.push([state.date,i+1,r.st,matL(r.mat),r.sen,r.kou,r.dar,m==null?"":m,cntOf(r,"drM")||"",r.drType||"",o==null?"":o,r.drType?(cntOf(r,"drKg")||""):"",r.mod,r.kat,r.sil,r.addC||r.add,r.addSi,r.addSc,r.ce,r.c,r.si,r.ten,r.temp,r.tap,r.dem,judgeOf(r),r.worker,DELAYL[r.delay||""],e==null?"":e,TP.has(i+1)?"○":"",CHK.filter(k=>cls(r,k)==="ng").map(k=>CHKL[k]).join("・"),state.confirmBy,r.kwh||"",kwhUse(i)??"",kwhPerT(i)??"",noroOf(i+1).m||"",noroOf(i+1).n||"",r.sinter?"焼結":""]); });
+    out.push([state.date,i+1,r.st,matL(r.mat),r.sen,r.kou,r.dar,m==null?"":m,cntOf(r,"drM")||"",r.drType||"",o==null?"":o,r.drType?(cntOf(r,"drKg")||""):"",r.mod,r.kat,r.sil,r.addC||r.add,r.addSi,r.addSc,r.ce,r.c,r.si,r.ten,r.temp,r.tap,r.dem,judgeOf(r),r.worker,DELAYL[r.delay||""],e==null?"":e,TP.has(i+1)?"○":"",CHK.filter(k=>cls(r,k)==="ng").map(k=>CHKL[k]).join("・"),state.confirmBy,r.kwh||"",kwhUse(i)??"",kwhPerT(i)??"",noroOf(i+1).m||"",noroOf(i+1).n||"",r.sinter?"焼結":"",r.tw||""]); });
   return out;
 }
 function eventRows(){ const out=[["生産日","No","発生時刻","終了時刻","担当","異常/変化点内容","処置内容"]]; liveEvents().forEach((e,i)=>out.push([state.date,i+1,e.start,e.end,e.person,e.content,e.action])); return out; }
 function buildNippoSheet(){
-  const S=new Sheet("日報"); S.landscape=true; S.showGrid=false; const L=27, NM=MATS.length, X=2+NM; // X = 配合履歴の最初の列
-  S.cols=[5,6,5,5,5,5,5,5,6,6,18,6,6,6,6,6,7,6,6,6,6,7,6,6,6,5,8,8];
+  const S=new Sheet("日報"); S.landscape=true; S.showGrid=false; const L=28, NM=MATS.length, X=2+NM; // X = 配合履歴の最初の列
+  S.cols=[5,6,5,5,5,5,5,5,6,6,18,6,6,6,6,6,7,6,6,6,6,7,7,6,6,6,5,8,8];
   const H=st({font:1,fill:"head",border:1,h:"center",wrap:true}), B=st({border:1,h:"center"}), NG=st({font:2,border:1,h:"center",fill:"ng"});
   S.set(0,0,"溶解日報",st({font:3})); S.heights[0]=26;
   S.merge(0,1,1,1,"生産日",H); S.merge(2,1,4,1,state.date,B); S.merge(5,1,6,1,"目標",H); S.merge(7,1,9,1,"45分/チャージ",st({font:2,border:1,h:"center"}));
   S.merge(10,1,12,1,"記録確認(監督者)",st({font:2,fill:"ng",border:1,h:"center"})); S.merge(13,1,15,1,state.confirmBy,st({font:2,border:1,h:"center"}));
   S.merge(16,1,L,1,"◯=成分TP採取 / 橙=遅れ(溶解工程) / 紫=遅れ(注湯工程) / 赤=規格外・NG",st({font:4}));
   const r0=3;
-  S.merge(0,r0,1,r0,"生産",H); S.merge(2,r0,X-1,r0,"材質",H); S.merge(X,r0,X+8,r0,"配合履歴 (kg)",H); S.merge(X+9,r0,X+15,r0,"製造条件",H); S.merge(X+16,r0,L,r0,"",H);
-  const h=["溶炉","開始時刻",...MATS.map(x=>x[1]),"銑鉄","鋼鉄","ダライ粉","戻り材","加炭材","シリコン","C追加","Si追加","スクラップ追加","CE","C","Si","引張強度","出湯温度","出湯時刻","デマンド回数","判定","作業者","遅れ原因","所要(分)"];
+  S.merge(0,r0,1,r0,"生産",H); S.merge(2,r0,X-1,r0,"材質",H); S.merge(X,r0,X+8,r0,"配合履歴 (kg)",H); S.merge(X+9,r0,X+16,r0,"製造条件",H); S.merge(X+17,r0,L,r0,"",H);
+  const h=["溶炉","開始時刻",...MATS.map(x=>x[1]),"銑鉄","鋼鉄","ダライ粉","戻り材","加炭材","シリコン","C追加","Si追加","スクラップ追加","CE","C","Si","引張強度","出湯温度","出湯重量(kg)","出湯時刻","デマンド回数","判定","作業者","遅れ原因","所要(分)"];
   h.forEach((t,i)=>S.set(i,r0+1,t,H)); S.heights[r0+1]=30;
   const tot={}; MIX.forEach(k=>tot[k]=0); let tsc=0;
   state.rows.forEach((r,i)=>{ const y=r0+2+i; MIX.forEach(k=>tot[k]+=num(r[k])||0);
@@ -1293,9 +1309,9 @@ function buildNippoSheet(){
     MATS.map(x=>x[0]).forEach((m,j)=>S.set(2+j,y,r.mat===m||(m==="otherH"&&r.mat==="other")?"✓":"",B));
     MIX.forEach((k,j)=>S.set(X+j,y,k==="dar"&&drUsed(r)?drText(r):r[k],k==="dar"?st({border:1,h:"center",wrap:true}):B)); S.set(X+6,y,r.addC||r.add,B); S.set(X+7,y,r.addSi,B); S.set(X+8,y,r.addSc,B); tsc+=num(r.addSc)||0;
     ["ce","c","si"].forEach((k,j)=>S.set(X+9+j,y,r[k],cls(r,k)==="ng"?NG:st({border:1,h:"center",fmt:"d2"})));
-    S.set(X+12,y,r.ten,B); S.set(X+13,y,r.temp,cls(r,"temp")==="ng"?NG:B); S.set(X+14,y,r.tap,B); S.set(X+15,y,r.dem,B);
-    const j=judgeOf(r); S.set(X+16,y,j,j==="NG"?NG:B); S.set(X+17,y,r.worker,B); S.set(X+18,y,DELAYL[r.delay||""],r.delay?st({border:1,h:"center",fill:r.delay}):B);
-    const e=elapsed(r); S.set(X+19,y,e==null?"":e,e!=null&&e>TARGET_MIN?st({border:1,h:"center",fill:"warn"}):B); });
+    S.set(X+12,y,r.ten,B); S.set(X+13,y,r.temp,cls(r,"temp")==="ng"?NG:B); S.set(X+14,y,r.tw||"",num(r.tw)!=null&&num(r.tw)<TW_MIN?NG:B); S.set(X+15,y,r.tap,B); S.set(X+16,y,r.dem,B);
+    const j=judgeOf(r); S.set(X+17,y,j,j==="NG"?NG:B); S.set(X+18,y,r.worker,B); S.set(X+19,y,DELAYL[r.delay||""],r.delay?st({border:1,h:"center",fill:r.delay}):B);
+    const e=elapsed(r); S.set(X+20,y,e==null?"":e,e!=null&&e>TARGET_MIN?st({border:1,h:"center",fill:"warn"}):B); });
   let y=r0+2+N; S.merge(0,y,X-1,y,"累計 (kg)",H); MIX.forEach((k,j)=>S.set(X+j,y,tot[k]?Math.round(tot[k]*1000)/1000:"",st({font:1,border:1,h:"center",fill:"head"}))); S.set(X+8,y,tsc?Math.round(tsc*1000)/1000:"",st({font:1,border:1,h:"center",fill:"head"}));
   { const kd=kwhDay(); if(kd.n){ y++; S.merge(0,y,X-1,y,"電力量",H); S.merge(X,y,L,y,`合計 ${fmtNum(kd.u)} kWh（${kd.n} チャージ）`+(kd.pt!=null?`　／　1トンあたり ${kd.pt} kWh/t`:"")+"　※盤の「只今の電力量」の差から計算",st({font:1,border:1})); } }
   { const nt=noroTotal(); if(nt.n){ y++; S.merge(0,y,X-1,y,"ノロ取り",H); S.merge(X,y,L,y,`合計 ${nt.m} 分（${nt.n} 回）　`+nt.by.map(x=>`No.${x.ch} ${x.m}分`+(x.n>1?`(${x.n}回)`:"")).join("・"),st({font:1,border:1})); } }
