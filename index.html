@@ -166,6 +166,8 @@ input.calc{cursor:pointer;background:#fffdf5;border-style:dashed;font-weight:bol
 .seg button.on-none{background:#44536b;color:#fff;border-color:#44536b}
 .seg button.on-melt{background:#fb8c00;color:#fff;border-color:#fb8c00}
 .seg button.on-pour{background:#7e57c2;color:#fff;border-color:#7e57c2}
+.seg button.on-mach{background:#c62828;color:#fff;border-color:#c62828}
+.chip.mach,.no.mach{background:#ef9a9a!important;color:#7f0000!important;border-color:#c62828!important}
 .seg button.on-ok{background:#2e8b57;color:#fff;border-color:#2e8b57}
 .seg button.on-ng{background:#c62828;color:#fff;border-color:#c62828}
 .elapsed{font-size:15px;font-weight:bold;padding:6px 10px;border-radius:8px;background:var(--ok);color:var(--ok-ink);display:inline-block}
@@ -444,6 +446,7 @@ html,body,button,input,select,textarea,label,.chip{touch-action:manipulation}
           <button data-d="">遅れなし<br><span class="id">Tidak terlambat</span></button>
           <button data-d="melt">溶解工程が原因<br><span class="id">Karena proses peleburan</span></button>
           <button data-d="pour">注湯工程が原因<br><span class="id">Karena proses penuangan</span></button>
+          <button data-d="mach">機械故障の為遅れ<br><span class="id">Terlambat karena kerusakan mesin</span></button>
         </div>
       </div>
     </div>
@@ -690,7 +693,7 @@ function specText(){
 }
 
 // ---- 描画 ----
-function chipClass(r){ if(r.delay==="melt") return "melt"; if(r.delay==="pour") return "pour"; if(judgeOf(r)==="NG") return "ng"; const m=r.mat||r.plan; if(m) return "m-"+m+(rowHas(r)?" done":" plan"); return rowHas(r)?"filled":""; }
+function chipClass(r){ if(r.delay==="melt") return "melt"; if(r.delay==="pour") return "pour"; if(r.delay==="mach") return "mach"; if(judgeOf(r)==="NG") return "ng"; const m=r.mat||r.plan; if(m) return "m-"+m+(rowHas(r)?" done":" plan"); return rowHas(r)?"filled":""; }
 const MSHORT={FC200:"FC200",FC250:"FC250",otherH:"他H",otherL:"他L","その他SiL":"他SiL","1204":"1204"};
 function renderChips(){
   const ns = state.date===todayStr()? curCharge() : -1;
@@ -830,14 +833,14 @@ $("drTypes").addEventListener("click",e=>{ const b=e.target.closest("[data-dt]")
   const mx=drMax(t), o=drOtherKg(r); if(mx!=null&&o!=null&&o>mx) toast(`${t}の上限は${mx}kgです`);
   touchRow(sel); renderDarai(); refreshLight(); });
 $("delayBtns").addEventListener("click",e=>{ const b=e.target.closest("[data-d]"); if(!b||VIEW) return; const was=state.rows[sel].delay||""; state.rows[sel].delay=b.dataset.d; touchRow(sel); refreshLight();
-  if((b.dataset.d==="melt"||b.dataset.d==="pour")&&b.dataset.d!==was) openStopDlg(sel,b.dataset.d); });
+  if((b.dataset.d==="melt"||b.dataset.d==="pour"||b.dataset.d==="mach")&&b.dataset.d!==was) openStopDlg(sel,b.dataset.d); });
 // v25：出湯の遅れを選んだら、停止・待ち時間の入力をポップアップで出す（そのチャージの記録があれば開いて直す）
 let dsCur=null;
 function dsRender(){ const x=dsCur; $("dsRsn").innerHTML=STOP_R.map(([k,l])=>`<button data-dsr="${k}" class="${x.r===k?"on":""}">${l}</button>`).join("");
   const m=stopMin({st:$("dsSt").value,en:$("dsEn").value}); $("dsMin").textContent=m!=null?m+" 分":""; }
 function openStopDlg(i,why){ const no=i+1, old=liveStops().find(x=>x.ch===no&&x.src!=="noro"), r=state.rows[i];
-  dsCur=old?Object.assign({},old):{id:uid(),ch:no,st:"",en:"",r:why==="pour"?"chuto":"",memo:""};
-  $("dsNote").textContent=`No.${no} の出湯の遅れ（${why==="pour"?"注湯工程が原因":"溶解工程が原因"}）。止まっていた・待っていた時間と理由を入れてください`;
+  dsCur=old?Object.assign({},old):{id:uid(),ch:no,st:"",en:"",r:why==="pour"?"chuto":why==="mach"?"kosho":"",memo:""};
+  $("dsNote").textContent=`No.${no} の出湯の遅れ（${why==="pour"?"注湯工程が原因":why==="mach"?"機械故障の為":"溶解工程が原因"}）。止まっていた・待っていた時間と理由を入れてください`;
   $("dsSt").value=dsCur.st||""; $("dsEn").value=dsCur.en||""; $("dsMemo").value=dsCur.memo||""; dsRender(); $("dlgStop").showModal(); }
 $("dsRsn").addEventListener("click",e=>{ const b=e.target.closest("[data-dsr]"); if(!b) return; e.preventDefault(); dsCur.r=dsCur.r===b.dataset.dsr?"":b.dataset.dsr; dsRender(); });
 document.querySelectorAll("[data-dsnow]").forEach(b=>b.addEventListener("click",e=>{ e.preventDefault(); $(b.dataset.dsnow).value=nowHM(); dsRender(); }));
@@ -1166,11 +1169,11 @@ function fmtDay(d){ const x=new Date(d+"T00:00:00"); return `${x.getMonth()+1}/$
 function fmtTime(u){ if(!u) return ""; const x=new Date(u); return `${x.getMonth()+1}/${x.getDate()} ${x.getHours()}:${String(x.getMinutes()).padStart(2,"0")}`; }
 let listYM=null;
 function localDays(){ return LS.keys().filter(k=>k.startsWith(APP+":day:")).map(k=>{ const date=k.slice(APP.length+5); const st=normalize(LS.get(k,{date}));
-  return {date,filled:st.rows.filter(rowHas).length,ng:st.rows.filter(r=>judgeOf(r)==="NG").length,melt:st.rows.filter(r=>r.delay==="melt").length,pour:st.rows.filter(r=>r.delay==="pour").length,events:st.events.filter(e=>!e.del).length,u:Date.parse(st.updated||"")||0}; }); }
+  return {date,filled:st.rows.filter(rowHas).length,ng:st.rows.filter(r=>judgeOf(r)==="NG").length,melt:st.rows.filter(r=>r.delay==="melt").length,pour:st.rows.filter(r=>r.delay==="pour").length,mach:st.rows.filter(r=>r.delay==="mach").length,events:st.events.filter(e=>!e.del).length,u:Date.parse(st.updated||"")||0}; }); }
 function dayItem(it){
   const today=it.date===todayStr(), cur=it.date===state.date;
   const badges=[`<span class="badge ${it.filled?"b-ok":"b-g"}">${it.filled}/${N}チャージ</span>`, it.ng?`<span class="badge b-ng">NG ${it.ng}</span>`:"",
-    it.melt?`<span class="badge" style="background:#ffcc80;color:#6d3200">溶解遅れ ${it.melt}</span>`:"", it.pour?`<span class="badge" style="background:#b39ddb;color:#311b92">注湯遅れ ${it.pour}</span>`:"",
+    it.melt?`<span class="badge" style="background:#ffcc80;color:#6d3200">溶解遅れ ${it.melt}</span>`:"", it.pour?`<span class="badge" style="background:#b39ddb;color:#311b92">注湯遅れ ${it.pour}</span>`:"", it.mach?`<span class="badge" style="background:#ef9a9a;color:#7f0000">機械故障遅れ ${it.mach}</span>`:"",
     it.events?`<span class="badge b-g">異常/変化点 ${it.events}</span>`:""].join("");
   return `<div class="list-item open" data-d="${esc(it.date)}" style="${cur?"background:#e3eeff;":""}">
     <div><b style="font-size:17px">${fmtDay(it.date)}</b>${today?' <span class="badge b-w">今日</span>':""}<br>${badges}</div>
@@ -1281,7 +1284,8 @@ function workbook(sheets){
 // ---- Excel ----
 XS.fills.melt=XS.fillXml.length; XS.fillXml.push('<fill><patternFill patternType="solid"><fgColor rgb="FFFFCC80"/></patternFill></fill>');
 XS.fills.pour=XS.fillXml.length; XS.fillXml.push('<fill><patternFill patternType="solid"><fgColor rgb="FFB39DDB"/></patternFill></fill>');
-const DELAYL={"":"",melt:"溶解工程",pour:"注湯工程"};
+XS.fills.mach=XS.fillXml.length; XS.fillXml.push('<fill><patternFill patternType="solid"><fgColor rgb="FFEF9A9A"/></patternFill></fill>');
+const DELAYL={"":"",melt:"溶解工程",pour:"注湯工程",mach:"機械故障"};
 const DATA_HEAD=["生産日","溶炉No","開始時刻","材質","銑鉄(kg)","鋼鉄(kg)","ダライ粉合計(kg)","岡本(kg)","岡本 投入回数","ダライ粉2種類目","2種類目(kg)","2種類目 投入回数","戻り材(kg)","加炭材(kg)","シリコン(kg)","C追加","Si追加","スクラップ追加(kg)","CE","C","Si","引張強度","出湯温度(℃)","出湯時刻","デマンド回数","判定","作業者","遅れ原因","開始→出湯(分)","成分TP採取","規格外項目","記録確認(監督者)","電力量 只今の値(kWh)","電力量 このチャージ(kWh)","電力量(kWh/t)","ノロ取り(分)","ノロ取り 回数","焼結","出湯重量(kg)"];
 function dataRows(){
   const out=[DATA_HEAD];
